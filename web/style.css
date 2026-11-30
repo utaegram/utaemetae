@@ -20,6 +20,27 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .title .sub { font-size: 12px; opacity: .85; }
 .locate { border: 1px solid currentColor; background: transparent; color: inherit; border-radius: 999px; padding: 6px 12px; font-size: 13px; white-space: nowrap; }
 
+.mode { display: flex; gap: 6px; padding: 8px 12px 0; background: var(--brand); }
+.mode button { flex: 1; border: 0; border-radius: 12px 12px 0 0; padding: 10px 4px; font-weight: 700; font-size: 14.5px;
+  background: rgba(255,255,255,.18); color: var(--brand-ink); }
+.mode button[aria-selected="true"] { background: var(--card); color: var(--ink); }
+.cats { display: flex; gap: 6px; overflow-x: auto; padding: 8px 12px; background: var(--card); border-bottom: 1px solid var(--line);
+  scrollbar-width: none; }
+.cats::-webkit-scrollbar { display: none; }
+.cats button { flex: none; border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 6px 12px; font-size: 13.5px; white-space: nowrap; }
+.cats button small { color: var(--muted); margin-left: 2px; }
+.cats button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.cats button.on small { color: inherit; opacity: .7; }
+.item.shop .price { font-size: 16px; color: var(--hot); }
+.item.shop .price small { color: var(--muted); }
+.emo-rank { font-size: 20px; }
+.menus { grid-column: 2 / span 2; font-size: 13px; color: var(--ink); min-width: 0; }
+.menus b { color: var(--hot); font-weight: 700; }
+.menus .more { color: var(--muted); font-size: 12px; }
+.meta.wrap { white-space: normal; }
+.emo { display: inline-block; transform: translate(-50%, -50%); width: 30px; height: 30px; line-height: 26px; text-align: center; font-size: 16px;
+  background: var(--card); border: 2px solid var(--hot); border-radius: 50%; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+.emo.sel { outline: 3px solid var(--brand); transform: translate(-50%, -50%) scale(1.25); }
 .fuel { display: flex; background: var(--card); border-bottom: 1px solid var(--line); }
 .fuel button { flex: 1; border: 0; background: none; padding: 11px 0; font-weight: 600; color: var(--muted); border-bottom: 3px solid transparent; }
 .fuel button[aria-selected="true"] { color: var(--brand); border-bottom-color: var(--brand); }
@@ -76,3 +97,5 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .map { height: auto; flex: 1; }
   .panel { flex: none; width: 400px; border-left: 1px solid var(--line); }
 }
+[hidden] { display: none !important; }
+.gdot { display: block; width: 11px; height: 11px; border-radius: 50%; background: var(--hot); border: 2px solid #fff; transform: translate(-50%, -50%); box-shadow: 0 1px 2px rgba(0,0,0,.35); }

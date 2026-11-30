@@ -11,3 +11,5 @@ data/excluded.json
 data/chak_match.json
 icon_options/
 scripts/make_icons.py
+data/goodprice_dl/
+data/geocode_cache.json
