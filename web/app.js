@@ -296,5 +296,19 @@ $('#locate').addEventListener('click', () => locate(false));
     return;
   }
   setMode(store.get('mode') === 'good' ? 'good' : 'oil');
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) {
+    // 새 버전이 배포되면 새 서비스워커가 자리를 잡는 순간 한 번 자동 새로고침
+    const hadController = !!navigator.serviceWorker.controller;
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadController && !reloaded) { reloaded = true; location.reload(); }
+    });
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
+      .then((reg) => {
+        reg.update();
+        // 앱을 켜둔 채 다시 볼 때도 업데이트 확인
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update(); });
+      })
+      .catch(() => {});
+  }
 })();
