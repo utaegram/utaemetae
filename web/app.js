@@ -1,9 +1,8 @@
 'use strict';
 const FUEL_LABEL = { gas: '휘발유', diesel: '경유', lpg: 'LPG' };
-// 착한가격업소 업종 → 화면 분류(칩 이름, 지도 아이콘)
+// 착한가격업소 업종 → 화면 분류(탭 이름)
 const CAT_GROUP = { '한식': '한식', '중식': '중식', '일식': '일식', '양식': '양식', '기타요식업': '분식·기타', '베이커리': '카페·빵', '커피': '카페·빵',
   '미용업': '이·미용', '이용업': '이·미용', '세탁업': '세탁', '숙박업': '숙박', '목욕업': '목욕', '기타비요식업': '기타' };
-const CAT_ICON = { '한식': '🍚', '중식': '🥟', '일식': '🍣', '양식': '🍝', '분식·기타': '🍜', '카페·빵': '🥐', '이·미용': '💇', '세탁': '👕', '숙박': '🛏️', '목욕': '♨️', '기타': '🏷️' };
 const groupOf = (cat) => CAT_GROUP[cat] || (/비요식/.test(cat) ? '기타' : /요식|식/.test(cat) ? '분식·기타' : '기타');
 
 const state = { mode: 'oil', fuel: 'gas', cat: '전체', sort: 'price', me: null, sel: null, stations: [], shops: [] };
@@ -80,16 +79,14 @@ function renderOil() {
   const list = $('#list');
   if (!rows.length) { list.innerHTML = '<li class="empty">표시할 주유소가 없어요</li>'; return; }
   list.innerHTML = rows.map((s, i) => {
-    const badge = s.best ? '<span class="badge">최저가</span>' : s.cheap ? '<span class="badge">TOP3</span>' : '';
     return `<li class="item ${s.cheap ? 'top3' : ''} ${s.best ? 'best' : ''} ${state.sel === s.id ? 'sel' : ''}" data-id="${s.id}">
       <span class="rank">${state.sort === 'price' || !state.me ? s.priceRank : i + 1}</span>
-      <span class="name">${badge}${esc(shortName(s.name))}</span>
-      <span class="price">${won(s[f])}<small>원</small></span>
+      <span class="name">${esc(shortName(s.name))}</span>
+      <span class="price">${won(s[f])}<small>원</small>${s.best ? '<span class="tag">최저가</span>' : ''}</span>
       <span class="meta">${distText(s.d)}${esc(s.brand || '')} · ${esc(shortAddr(s.addr))}</span>
       <div class="actions">
         ${navButtons()}
-        <span class="meta wrap">📍 ${esc(fullAddr(s))}</span>
-        ${s.merchant && sameName(s.merchant, s.name) ? '' : `<span class="meta wrap">천안사랑카드 가맹 등록명: ${esc(s.merchant)}</span>`}
+        <span class="addr">${esc(fullAddr(s))}${s.merchant && sameName(s.merchant, s.name) ? '' : `<br>천안사랑카드 가맹 등록명: ${esc(s.merchant)}`}</span>
       </div>
     </li>`;
   }).join('');
@@ -110,11 +107,10 @@ function renderGood() {
   $('#count').textContent = `${state.cat === '전체' ? '착한가격업소' : state.cat} ${rows.length}곳`;
 
   layer.clearLayers();
-  const far = map.getZoom() < 14;
   for (const s of rows) {
     if (!s.lat) continue;
     const isSel = state.sel === s.id;
-    const html = far && !isSel ? '<span class="gdot"></span>' : `<span class="emo ${isSel ? 'sel' : ''}">${CAT_ICON[s.group]}</span>`;
+    const html = `<span class="dot ${isSel ? 'sel' : ''}"></span>`;
     L.marker([s.lat, s.lng], {
       icon: L.divIcon({ className: '', html, iconSize: null }),
       zIndexOffset: isSel ? 3000 : 0,
@@ -129,15 +125,14 @@ function renderGood() {
     const menus = (isSel ? s.menus : s.menus.slice(0, 2))
       .map(([m, p]) => `${esc(m)} <b>${p ? won(p) + '원' : '-'}</b>`).join(' · ');
     return `<li class="item shop ${isSel ? 'sel' : ''}" data-id="${s.id}">
-      <span class="rank emo-rank">${CAT_ICON[s.group]}</span>
       <span class="name">${esc(s.name)}</span>
       <span class="price">${isFinite(s.min) ? won(s.min) + '<small>원~</small>' : ''}</span>
-      <span class="meta">${distText(s.d)}${esc(s.cat)} · ${esc(shortAddr(s.addr))}</span>
+      <span class="meta">${distText(s.d)}${esc(s.group)} · ${esc(shortAddr(s.addr))}</span>
       <span class="menus">${menus}${!isSel && s.menus.length > 2 ? ` <span class="more">외 ${s.menus.length - 2}개</span>` : ''}</span>
       <div class="actions">
-        <a class="review" href="https://m.search.naver.com/search.naver?query=${encodeURIComponent('천안 ' + s.name)}" target="_blank" rel="noopener">⭐ 네이버 리뷰 보기</a>
+        <a class="review" href="https://m.search.naver.com/search.naver?query=${encodeURIComponent('천안 ' + s.name)}" target="_blank" rel="noopener">네이버 리뷰 보기</a>
         ${navButtons()}
-        <span class="meta wrap">📍 ${esc(fullAddr(s))}${s.lat ? '' : ' (지도 위치 없음)'}</span>
+        <span class="addr">${esc(fullAddr(s))}${s.lat ? '' : ' (지도 위치 없음)'}</span>
       </div>
     </li>`;
   }).join('');
@@ -148,7 +143,7 @@ function buildCats() {
   for (const s of state.shops) count[s.group] = (count[s.group] || 0) + 1;
   const cats = ['전체', ...Object.keys(count).sort((a, b) => count[b] - count[a])];
   $('#catNav').innerHTML = cats.map((c) =>
-    `<button data-cat="${esc(c)}" class="${c === state.cat ? 'on' : ''}">${c === '전체' ? '전체' : CAT_ICON[c] + ' ' + esc(c)} <small>${c === '전체' ? state.shops.length : count[c]}</small></button>`).join('');
+    `<button data-cat="${esc(c)}" class="${c === state.cat ? 'on' : ''}">${esc(c)}<small>${c === '전체' ? state.shops.length : count[c]}</small></button>`).join('');
 }
 
 // ───────── 공통: 선택·길안내 ─────────
@@ -223,14 +218,14 @@ $('#list').addEventListener('click', (e) => {
 // ───────── 탭·필터·정렬 ─────────
 function setMode(mode) {
   state.mode = mode; state.sel = null; store.set('mode', mode);
-  document.querySelectorAll('.mode button').forEach((x) => x.setAttribute('aria-selected', String(x.dataset.mode === mode)));
+  document.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-selected', String(x.dataset.mode === mode)));
   $('#fuelNav').hidden = mode !== 'oil';
   $('#catNav').hidden = mode !== 'good';
   $('#noteOil').hidden = mode !== 'oil';
   $('#noteGood').hidden = mode !== 'good';
   render();
 }
-document.querySelectorAll('.mode button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
 
 document.querySelectorAll('.fuel button').forEach((b) => b.addEventListener('click', () => {
   state.fuel = b.dataset.fuel; store.set('fuel', state.fuel); state.sel = null;
