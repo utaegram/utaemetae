@@ -135,6 +135,7 @@ function renderGood() {
       <span class="meta">${distText(s.d)}${esc(s.cat)} · ${esc(shortAddr(s.addr))}</span>
       <span class="menus">${menus}${!isSel && s.menus.length > 2 ? ` <span class="more">외 ${s.menus.length - 2}개</span>` : ''}</span>
       <div class="actions">
+        <a class="review" href="https://m.search.naver.com/search.naver?query=${encodeURIComponent('천안 ' + s.name)}" target="_blank" rel="noopener">⭐ 네이버 리뷰 보기</a>
         ${navButtons()}
         <span class="meta wrap">📍 ${esc(fullAddr(s))}${s.lat ? '' : ' (지도 위치 없음)'}</span>
       </div>
