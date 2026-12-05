@@ -248,7 +248,12 @@ function renderTamna() {
   }
   const list = $('#list');
   if (!rows.length) { list.innerHTML = '<li class="empty">조건에 맞는 가맹점이 없어요</li>'; return; }
-  const shown = rows.slice(0, TAMNA_LIMIT).map((s) => {
+  let shownRows = rows.slice(0, TAMNA_LIMIT);
+  if (state.sel && !shownRows.some((x) => x.id === state.sel)) {
+    const selItem = rows.find((x) => x.id === state.sel);
+    if (selItem) shownRows = [selItem, ...shownRows.slice(0, TAMNA_LIMIT - 1)];
+  }
+  const shown = shownRows.map((s) => {
     const isSel = state.sel === s.id;
     const badges = [s.cash ? '캐시백' : '', s.qr ? 'QR' : '', s.child ? '아동체험비' : ''].filter(Boolean)
       .map((b) => `<span class="badge">${b}</span>`).join('');
@@ -281,7 +286,18 @@ function select(id, fromMap) {
   state.sel = state.sel === id && !fromMap ? null : id;
   render();
   const s = current().find((x) => x.id === id);
-  if (state.sel && s && s.lat) map.panTo([s.lat, s.lng]);
+  if (state.sel && s && s.lat) {
+    map.panTo([s.lat, s.lng]);
+    const sub = state.mode === 'oil'
+      ? `${won(s.prices[state.fuel])}원 · ${s.brand}`
+      : `${s.group || ''} · ${s.addr || ''}`;
+    L.popup({ offset: [0, -8], closeButton: false })
+      .setLatLng([s.lat, s.lng])
+      .setContent(`<div class="pop"><b>${esc(s.name)}</b><div class="pop-meta">${esc(sub)}</div></div>`)
+      .openOn(map);
+  } else {
+    map.closePopup();
+  }
   const el = document.querySelector(`.item[data-id="${id}"]`);
   if (el && fromMap) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
@@ -356,7 +372,7 @@ function setMode(mode) {
   $('#noteTamna').hidden = mode !== 'tamna';
   document.body.classList.toggle('tamna-mode', mode === 'tamna');
   $('.sort').hidden = mode === 'tamna';
-  $('#locate').hidden = mode === 'tamna';
+  map.closePopup();
   if (mode === 'tamna') {
     loadTamna(); buildTamnaCats();
     if (document.body.classList.contains('tamna-has-map') && map.getCenter().lat > 34.5) map.setView([33.38, 126.53], 10);
