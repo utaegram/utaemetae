@@ -123,8 +123,21 @@ function visibleGood() {
     .filter((s) => state.cat === '전체' || s.group === state.cat)
     .map((s) => ({ ...s, d: state.me && s.lat ? distKm(state.me, s) : null }));
   if (state.sort === 'dist' && state.me) rows.sort((a, b) => (a.d ?? 1e9) - (b.d ?? 1e9));
+  else if (state.sort === 'rating') rows.sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1) || (b.reviews ?? -1) - (a.reviews ?? -1) || a.min - b.min);
   else rows.sort((a, b) => a.min - b.min || a.name.localeCompare(b.name, 'ko'));
   return rows;
+}
+
+function scoreHtml(s) {
+  if (s.rating != null) return `<span class="naver-score">★ ${Number(s.rating).toFixed(2)}${s.reviews != null ? ` <small>(${num(s.reviews)})</small>` : ''}</span>`;
+  if (s.reviews != null) return `<span class="naver-score rev-only">리뷰 ${num(s.reviews)}</span>`;
+  return '';
+}
+
+function scoreText(s) {
+  if (s.rating != null) return ` · ★ ${Number(s.rating).toFixed(2)}${s.reviews != null ? ` (${num(s.reviews)})` : ''}`;
+  if (s.reviews != null) return ` · 리뷰 ${num(s.reviews)}`;
+  return '';
 }
 
 function renderGood() {
@@ -154,7 +167,7 @@ function renderGood() {
     return `<li class="item shop ${isSel ? 'sel' : ''}" data-id="${s.id}">
       <span class="name">${esc(s.name)}</span>
       <span class="price">${isFinite(s.min) ? won(s.min) + '<small>원~</small>' : ''}</span>
-      <span class="meta">${distText(s.d)}${esc(s.group)} · ${esc(shortAddr(s.addr))}</span>
+      <span class="meta">${scoreHtml(s)}${distText(s.d)}${esc(s.group)} · ${esc(shortAddr(s.addr))}</span>
       <span class="menus">${menus}${!isSel && s.menus.length > 2 ? ` <span class="more">외 ${s.menus.length - 2}개</span>` : ''}</span>
       <div class="actions">
         <a class="review" href="https://m.search.naver.com/search.naver?ssc=tab.m_blog.all&query=${encodeURIComponent('천안 ' + s.name)}" target="_blank" rel="noopener">네이버 블로그 리뷰 보기</a>
@@ -177,8 +190,9 @@ async function loadTamna() {
   if (state.mode === 'tamna') $('#list').innerHTML = '<li class="empty">제주 가맹점 명세를 받아오는 중…</li>';
   try {
     const d = await fetch('tamna.json', { cache: 'no-cache' }).then((r) => r.json());
-    t.items = d.items.map(([name, addr, ci, cash, qr, child, lat, lng], i) => ({
+    t.items = d.items.map(([name, addr, ci, cash, qr, child, lat, lng, rating, reviews], i) => ({
       id: 't' + i, name, addr, cat: d.cats[ci], group: tamnaGroup(d.cats[ci]), cash, qr, child, lat, lng,
+      rating: rating ?? null, reviews: reviews ?? null,
     }));
     t.updated = d.updated;
     $('#tamnaUpdated').textContent = d.updated;
@@ -258,7 +272,7 @@ function renderTamna() {
     return `<li class="item tamna ${isSel ? 'sel' : ''}" data-id="${s.id}">
       <span class="name">${esc(s.name)}</span>
       <span class="meta">${esc(s.group)} · ${esc(s.addr)}</span>
-      <span class="badges">${badges}</span>
+      <span class="badges">${scoreHtml(s)}${badges}</span>
       <div class="actions">
         <a class="review" href="https://m.search.naver.com/search.naver?ssc=tab.m_blog.all&query=${encodeURIComponent(area + ' ' + s.name)}" target="_blank" rel="noopener">네이버 블로그 리뷰 보기</a>
         ${navButtons()}
@@ -291,7 +305,7 @@ function select(id, fromMap) {
     map.panTo([s.lat, s.lng]);
     const sub = state.mode === 'oil'
       ? `${won(s.prices[state.fuel])}원 · ${s.brand}`
-      : `${s.group || ''} · ${s.addr || ''}`;
+      : `${s.group || ''} · ${s.addr || ''}${scoreText(s)}`;
     L.popup({ offset: [0, -8], closeButton: false })
       .setLatLng([s.lat, s.lng])
       .setContent(`<div class="pop"><b>${esc(s.name)}</b><div class="pop-meta">${esc(sub)}</div></div>`)
@@ -379,6 +393,8 @@ function setMode(mode) {
   $('#noteTamna').hidden = mode !== 'tamna';
   document.body.classList.toggle('tamna-mode', mode === 'tamna');
   $('.sort').hidden = mode === 'tamna';
+  $('#sortRating').hidden = mode !== 'good';
+  if (mode !== 'good' && state.sort === 'rating') setSort('price');
   map.closePopup();
   if (mode === 'tamna') {
     loadTamna(); buildTamnaCats();

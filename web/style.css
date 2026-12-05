@@ -125,3 +125,10 @@ body.tamna-mode:not(.tamna-has-map) .panel { width: 100%; border-left: 0; }
   .map { height: auto; flex: 1; }
   .panel { flex: none; width: 420px; border-left: 1px solid var(--line2); }
 }
+
+.naver-score { display: inline-flex; align-items: center; gap: 2px; font-weight: 700; color: #d97706; background: rgba(245, 158, 11, .12); padding: 1px 6px; border-radius: 6px; font-size: 11px; margin-right: 4px; }
+.naver-score small { font-weight: 500; opacity: .85; }
+.naver-score.rev-only { color: var(--sub); background: var(--line2); font-weight: 500; }
+@media (prefers-color-scheme: dark) {
+  .naver-score { color: #fbbf24; background: rgba(251, 191, 36, .14); }
+}
