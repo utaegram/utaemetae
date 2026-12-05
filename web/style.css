@@ -114,6 +114,7 @@ body.tamna-mode:not(.tamna-has-map) .panel { width: 100%; border-left: 0; }
 .item.tamna .badges { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: 4px; align-self: center; }
 .item.tamna .actions { grid-column: 1 / span 2; }
 .badge { font-size: 11px; font-weight: 600; color: var(--sub); background: var(--fill); border-radius: 6px; padding: 3px 6px; white-space: nowrap; }
+.clear-sel { border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; padding: 8px 14px; border-radius: 999px; cursor: pointer; }
 
 @media (min-width: 900px) {
   body.tamna-mode .search, body.tamna-mode .bar, body.tamna-mode .list, body.tamna-mode .note { max-width: 760px; margin-left: auto; margin-right: auto; width: 100%; }

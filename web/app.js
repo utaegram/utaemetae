@@ -157,7 +157,7 @@ function renderGood() {
       <span class="meta">${distText(s.d)}${esc(s.group)} · ${esc(shortAddr(s.addr))}</span>
       <span class="menus">${menus}${!isSel && s.menus.length > 2 ? ` <span class="more">외 ${s.menus.length - 2}개</span>` : ''}</span>
       <div class="actions">
-        <a class="review" href="https://m.search.naver.com/search.naver?query=${encodeURIComponent('천안 ' + s.name)}" target="_blank" rel="noopener">네이버 리뷰 보기</a>
+        <a class="review" href="https://m.search.naver.com/search.naver?ssc=tab.m_blog.all&query=${encodeURIComponent('천안 ' + s.name)}" target="_blank" rel="noopener">네이버 블로그 리뷰 보기</a>
         ${navButtons()}
         <span class="addr">${esc(fullAddr(s))}${s.lat ? '' : ' (지도 위치 없음)'}</span>
       </div>
@@ -248,13 +248,11 @@ function renderTamna() {
   }
   const list = $('#list');
   if (!rows.length) { list.innerHTML = '<li class="empty">조건에 맞는 가맹점이 없어요</li>'; return; }
-  let shownRows = rows.slice(0, TAMNA_LIMIT);
-  if (state.sel && !shownRows.some((x) => x.id === state.sel)) {
-    const selItem = rows.find((x) => x.id === state.sel);
-    if (selItem) shownRows = [selItem, ...shownRows.slice(0, TAMNA_LIMIT - 1)];
-  }
+  const selItem = state.sel ? rows.find((x) => x.id === state.sel) : null;
+  const shownRows = selItem ? [selItem] : rows.slice(0, TAMNA_LIMIT);
   const shown = shownRows.map((s) => {
     const isSel = state.sel === s.id;
+    const area = s.addr.startsWith('서귀포') ? '서귀포' : '제주';
     const badges = [s.cash ? '캐시백' : '', s.qr ? 'QR' : '', s.child ? '아동체험비' : ''].filter(Boolean)
       .map((b) => `<span class="badge">${b}</span>`).join('');
     return `<li class="item tamna ${isSel ? 'sel' : ''}" data-id="${s.id}">
@@ -262,13 +260,16 @@ function renderTamna() {
       <span class="meta">${esc(s.group)} · ${esc(s.addr)}</span>
       <span class="badges">${badges}</span>
       <div class="actions">
+        <a class="review" href="https://m.search.naver.com/search.naver?ssc=tab.m_blog.all&query=${encodeURIComponent(area + ' ' + s.name)}" target="_blank" rel="noopener">네이버 블로그 리뷰 보기</a>
         ${navButtons()}
         <span class="addr">${esc('제주특별자치도 ' + s.addr)}</span>
       </div>
     </li>`;
   }).join('');
-  list.innerHTML = shown + (rows.length > TAMNA_LIMIT
-    ? `<li class="empty">${num(rows.length)}곳 중 ${TAMNA_LIMIT}곳만 보여 드려요. 검색이나 업종으로 좁혀 보세요.</li>` : '');
+  const footer = selItem
+    ? `<li class="empty"><button type="button" class="clear-sel" data-clear-sel="1">전체 목록 다시 보기 (${num(rows.length)}곳)</button></li>`
+    : (rows.length > TAMNA_LIMIT ? `<li class="empty">${num(rows.length)}곳 중 ${TAMNA_LIMIT}곳만 보여 드려요. 검색이나 업종으로 좁혀 보세요.</li>` : '');
+  list.innerHTML = shown + footer;
 }
 
 function buildCats() {
@@ -348,6 +349,12 @@ function navigate(kind, s) {
 }
 
 $('#list').addEventListener('click', (e) => {
+  if (e.target.closest('[data-clear-sel]')) {
+    state.sel = null;
+    map.closePopup();
+    render();
+    return;
+  }
   const nav = e.target.closest('[data-nav]');
   if (nav) {
     e.preventDefault();
