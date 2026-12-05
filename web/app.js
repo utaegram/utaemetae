@@ -329,9 +329,9 @@ function setMode(mode) {
 }
 document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
 
-document.querySelectorAll('.fuel button').forEach((b) => b.addEventListener('click', () => {
+document.querySelectorAll('#fuelNav button').forEach((b) => b.addEventListener('click', () => {
   state.fuel = b.dataset.fuel; store.set('fuel', state.fuel); state.sel = null;
-  document.querySelectorAll('.fuel button').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+  document.querySelectorAll('#fuelNav button').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
   render();
 }));
 
@@ -397,7 +397,7 @@ $('#locate').addEventListener('click', () => locate(false));
   const saved = store.get('fuel');
   if (saved && FUEL_LABEL[saved]) {
     state.fuel = saved;
-    document.querySelectorAll('.fuel button').forEach((x) => x.setAttribute('aria-selected', String(x.dataset.fuel === saved)));
+    document.querySelectorAll('#fuelNav button').forEach((x) => x.setAttribute('aria-selected', String(x.dataset.fuel === saved)));
   }
   try {
     const [st, gp] = await Promise.all([
