@@ -1,5 +1,5 @@
 // 오프라인 대비 캐시. 평소엔 항상 서버에 새 버전이 있는지 확인하고 최신 파일·가격을 받음
-const CACHE = 'cheonsa-v17';
+const CACHE = 'cheonsa-v18';
 const SHELL = ['./', 'index.html', 'style.css?v=17', 'app.js?v=17', 'manifest.json', 'icon.svg'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))));
