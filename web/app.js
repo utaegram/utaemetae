@@ -357,7 +357,12 @@ function setMode(mode) {
   document.body.classList.toggle('tamna-mode', mode === 'tamna');
   $('.sort').hidden = mode === 'tamna';
   $('#locate').hidden = mode === 'tamna';
-  if (mode === 'tamna') { loadTamna(); buildTamnaCats(); }
+  if (mode === 'tamna') {
+    loadTamna(); buildTamnaCats();
+    if (document.body.classList.contains('tamna-has-map') && map.getCenter().lat > 34.5) map.setView([33.38, 126.53], 10);
+  } else if (map.getCenter().lat < 34.5) {
+    map.setView([36.815, 127.14], 12);
+  }
   render();
 }
 document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
