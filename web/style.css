@@ -22,7 +22,7 @@ button { font: inherit; color: inherit; cursor: pointer; background: none; borde
 
 /* 보기 선택(세그먼트) */
 .seg { display: flex; margin: 0 20px; padding: 3px; background: var(--fill); border-radius: 10px; }
-.seg button { flex: 1; padding: 8px 4px; border-radius: 8px; font-size: 14px; font-weight: 600; color: var(--muted); }
+.seg button { flex: 1; padding: 8px 2px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .seg button[aria-selected="true"] { background: var(--bg); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
 
 /* 연료·업종 탭(밑줄) */
@@ -87,6 +87,28 @@ button { font: inherit; color: inherit; cursor: pointer; background: none; borde
 .dot { display: block; width: 9px; height: 9px; border-radius: 50%; background: #8b95a1; border: 2px solid #fff; transform: translate(-50%, -50%); }
 .dot.sel { width: 14px; height: 14px; background: var(--accent); }
 .me { width: 16px; height: 16px; border-radius: 50%; background: #3182f6; border: 3px solid #fff; box-shadow: 0 0 0 5px rgba(49,130,246,.25); }
+
+/* 탐나는전 검색 */
+.search { padding: 10px 20px 0; }
+.search input { width: 100%; padding: 11px 14px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg); color: var(--ink); font: inherit; -webkit-appearance: none; }
+.search input::placeholder { color: var(--muted); }
+.search input:focus { outline: none; border-color: var(--accent); }
+.flags { display: flex; gap: 8px; padding: 8px 0 2px; }
+.flags button { font-size: 13px; font-weight: 600; color: var(--sub); background: var(--fill); border-radius: 999px; padding: 6px 12px; }
+.flags button.on { background: var(--accent-soft); color: var(--accent); }
+
+/* 탐나는전: 지도 없이 목록만 */
+body.tamna-mode .map { display: none; }
+body.tamna-mode .panel { width: 100%; border-left: 0; }
+.item.tamna { grid-template-columns: 1fr auto; }
+.item.tamna .name, .item.tamna .meta { grid-column: 1; }
+.item.tamna .badges { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: 4px; align-self: center; }
+.item.tamna .actions { grid-column: 1 / span 2; }
+.badge { font-size: 11px; font-weight: 600; color: var(--sub); background: var(--fill); border-radius: 6px; padding: 3px 6px; white-space: nowrap; }
+
+@media (min-width: 900px) {
+  body.tamna-mode .search, body.tamna-mode .bar, body.tamna-mode .list, body.tamna-mode .note { max-width: 760px; margin-left: auto; margin-right: auto; width: 100%; }
+}
 
 @media (min-width: 900px) {
   .layout { flex-direction: row; }

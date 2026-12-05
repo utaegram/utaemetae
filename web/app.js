@@ -5,7 +5,20 @@ const CAT_GROUP = { '한식': '한식', '중식': '중식', '일식': '일식', 
   '미용업': '이·미용', '이용업': '이·미용', '세탁업': '세탁', '숙박업': '숙박', '목욕업': '목욕', '기타비요식업': '기타' };
 const groupOf = (cat) => CAT_GROUP[cat] || (/비요식/.test(cat) ? '기타' : /요식|식/.test(cat) ? '분식·기타' : '기타');
 
-const state = { mode: 'oil', fuel: 'gas', cat: '전체', sort: 'price', me: null, sel: null, stations: [], shops: [] };
+// 탐나는전 업종 → 화면 분류
+const TAMNA_GROUP = {
+  '음식점/식음료업': '음식점·카페',
+  '여행/숙박': '숙박',
+  '자동차/주유': '주유·세차',
+  '식자재/유통': '마트·식자재',
+  '생활/리빙': '생활·잡화', '의류/잡화': '생활·잡화', '가전/통신': '생활·잡화', '가구/인테리어': '생활·잡화',
+  '문화/체육': '문화·체육', '예술 교육': '문화·체육',
+  '입시/교습학원': '학원·교육', '기술/기능 교육': '학원·교육', '외국어/언어': '학원·교육', '기타교육기관': '학원·교육',
+};
+const tamnaGroup = (cat) => TAMNA_GROUP[cat] || '기타';
+
+const state = { mode: 'oil', fuel: 'gas', cat: '전체', sort: 'price', me: null, sel: null, stations: [], shops: [],
+  tamna: { loaded: false, loading: false, query: '', group: '전체', flags: { cash: false, qr: false, child: false }, items: [], updated: '' } };
 const $ = (s) => document.querySelector(s);
 
 const store = {
@@ -40,7 +53,9 @@ const fullAddr = (s) => (s.addr.startsWith('충청남도') ? s.addr : '충청남
 const minPrice = (s) => Math.min(...s.menus.map((m) => m[1]).filter((p) => p > 0), Infinity);
 
 function render() {
-  if (state.mode === 'oil') renderOil(); else renderGood();
+  if (state.mode === 'oil') renderOil();
+  else if (state.mode === 'good') renderGood();
+  else renderTamna();
 }
 
 // ───────── 천안사랑카드 주유소 ─────────
@@ -138,6 +153,86 @@ function renderGood() {
   }).join('');
 }
 
+// ───────── 제주 탐나는전 ─────────
+const TAMNA_GROUPS = ['전체', '음식점·카페', '숙박', '주유·세차', '마트·식자재', '생활·잡화', '문화·체육', '학원·교육', '기타'];
+const TAMNA_LIMIT = 150;
+const num = (n) => n.toLocaleString('ko-KR');
+
+async function loadTamna() {
+  const t = state.tamna;
+  if (t.loaded || t.loading) return;
+  t.loading = true;
+  if (state.mode === 'tamna') $('#list').innerHTML = '<li class="empty">제주 가맹점 명세를 받아오는 중…</li>';
+  try {
+    const d = await fetch('tamna.json', { cache: 'no-cache' }).then((r) => r.json());
+    t.items = d.items.map(([name, addr, ci, cash, qr, child], i) => ({
+      id: 't' + i, name, addr, cat: d.cats[ci], group: tamnaGroup(d.cats[ci]), cash, qr, child,
+    }));
+    t.updated = d.updated;
+    $('#tamnaUpdated').textContent = d.updated;
+    t.loaded = true;
+  } catch {
+    if (state.mode === 'tamna') $('#list').innerHTML = '<li class="empty">가맹점 명세를 불러오지 못했어요. 잠시 후 다시 열어 주세요.</li>';
+    t.loading = false;
+    return;
+  }
+  t.loading = false;
+  buildTamnaCats();
+  if (state.mode === 'tamna') render();
+}
+
+function buildTamnaCats() {
+  const t = state.tamna;
+  const count = {};
+  for (const s of t.items) count[s.group] = (count[s.group] || 0) + 1;
+  $('#tamnaCats').innerHTML = TAMNA_GROUPS.map((g) => {
+    const n = g === '전체' ? t.items.length : (count[g] || 0);
+    return `<button data-tcat="${esc(g)}" class="${g === t.group ? 'on' : ''}">${esc(g)}<small>${num(n)}</small></button>`;
+  }).join('');
+}
+
+function tamnaRows() {
+  const t = state.tamna;
+  const q = t.query.trim().toLowerCase();
+  let rows = t.items;
+  if (t.group !== '전체') rows = rows.filter((s) => s.group === t.group);
+  if (t.flags.cash) rows = rows.filter((s) => s.cash);
+  if (t.flags.qr) rows = rows.filter((s) => s.qr);
+  if (t.flags.child) rows = rows.filter((s) => s.child);
+  if (q) rows = rows.filter((s) => s.name.toLowerCase().includes(q) || s.addr.toLowerCase().includes(q));
+  return rows;
+}
+
+function renderTamna() {
+  const t = state.tamna;
+  layer.clearLayers();
+  if (!t.loaded) {
+    $('#count').textContent = '제주 탐나는전 가맹점';
+    if (!t.loading) $('#list').innerHTML = '<li class="empty">명세를 받아오는 중…</li>';
+    return;
+  }
+  const rows = tamnaRows();
+  $('#count').textContent = `${t.group === '전체' ? '가맹점' : t.group} ${num(rows.length)}곳`;
+  const list = $('#list');
+  if (!rows.length) { list.innerHTML = '<li class="empty">조건에 맞는 가맹점이 없어요</li>'; return; }
+  const shown = rows.slice(0, TAMNA_LIMIT).map((s) => {
+    const isSel = state.sel === s.id;
+    const badges = [s.cash ? '캐시백' : '', s.qr ? 'QR' : '', s.child ? '아동체험비' : ''].filter(Boolean)
+      .map((b) => `<span class="badge">${b}</span>`).join('');
+    return `<li class="item tamna ${isSel ? 'sel' : ''}" data-id="${s.id}">
+      <span class="name">${esc(s.name)}</span>
+      <span class="meta">${esc(s.group)} · ${esc(s.addr)}</span>
+      <span class="badges">${badges}</span>
+      <div class="actions">
+        ${navButtons()}
+        <span class="addr">${esc('제주특별자치도 ' + s.addr)}</span>
+      </div>
+    </li>`;
+  }).join('');
+  list.innerHTML = shown + (rows.length > TAMNA_LIMIT
+    ? `<li class="empty">${num(rows.length)}곳 중 ${TAMNA_LIMIT}곳만 보여 드려요. 검색이나 업종으로 좁혀 보세요.</li>` : '');
+}
+
 function buildCats() {
   const count = {};
   for (const s of state.shops) count[s.group] = (count[s.group] || 0) + 1;
@@ -147,7 +242,8 @@ function buildCats() {
 }
 
 // ───────── 공통: 선택·길안내 ─────────
-const current = () => (state.mode === 'oil' ? state.stations : state.shops);
+const current = () => (state.mode === 'oil' ? state.stations : state.mode === 'good' ? state.shops : state.tamna.items);
+const addrFor = (s) => (state.mode === 'tamna' ? '제주특별자치도 ' + s.addr : fullAddr(s));
 function select(id, fromMap) {
   state.sel = state.sel === id && !fromMap ? null : id;
   render();
@@ -180,7 +276,7 @@ function openApp(appUrl, webUrl) {
 function navigate(kind, s) {
   const app = encodeURIComponent(location.hostname || 'cheonsa');
   if (kind === 'copy') {
-    const text = fullAddr(s);
+    const text = addrFor(s);
     (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject())
       .then(() => alert('주소를 복사했어요\n' + text))
       .catch(() => prompt('주소를 복사해 주세요', text));
@@ -195,7 +291,7 @@ function navigate(kind, s) {
     else if (kind === 'tmap') openApp(`tmap://route?goalname=${name}&goalx=${lng}&goaly=${lat}`, null);
   } else {
     // 착한가격업소: 좌표가 추정값이라 도로명 주소로 검색해 정확한 건물을 찾게 함
-    const q = encodeURIComponent(s.nav_addr || fullAddr(s));
+    const q = encodeURIComponent(s.nav_addr || addrFor(s));
     if (kind === 'kakao') openApp(`kakaomap://search?q=${q}`, `https://map.kakao.com/link/search/${q}`);
     else if (kind === 'naver') openApp(`nmap://search?query=${q}&appname=${app}`, `https://map.naver.com/p/search/${q}`);
     else if (kind === 'tmap') openApp(`tmap://search?name=${q}`, null);
@@ -221,8 +317,14 @@ function setMode(mode) {
   document.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-selected', String(x.dataset.mode === mode)));
   $('#fuelNav').hidden = mode !== 'oil';
   $('#catNav').hidden = mode !== 'good';
+  $('#tamnaSearch').hidden = mode !== 'tamna';
   $('#noteOil').hidden = mode !== 'oil';
   $('#noteGood').hidden = mode !== 'good';
+  $('#noteTamna').hidden = mode !== 'tamna';
+  document.body.classList.toggle('tamna-mode', mode === 'tamna');
+  $('.sort').hidden = mode === 'tamna';
+  $('#locate').hidden = mode === 'tamna';
+  if (mode === 'tamna') { loadTamna(); buildTamnaCats(); }
   render();
 }
 document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
@@ -232,6 +334,29 @@ document.querySelectorAll('.fuel button').forEach((b) => b.addEventListener('cli
   document.querySelectorAll('.fuel button').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
   render();
 }));
+
+let tamnaTimer = null;
+$('#tamnaQuery').addEventListener('input', (e) => {
+  clearTimeout(tamnaTimer);
+  const v = e.target.value;
+  tamnaTimer = setTimeout(() => { state.tamna.query = v; state.sel = null; if (state.mode === 'tamna') render(); }, 120);
+});
+$('#tamnaCats').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-tcat]');
+  if (!b) return;
+  state.tamna.group = b.dataset.tcat; state.sel = null;
+  document.querySelectorAll('#tamnaCats button').forEach((x) => x.classList.toggle('on', x === b));
+  render();
+});
+$('#tamnaFlags').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-flag]');
+  if (!b) return;
+  const k = b.dataset.flag;
+  state.tamna.flags[k] = !state.tamna.flags[k];
+  b.classList.toggle('on', state.tamna.flags[k]);
+  state.sel = null;
+  render();
+});
 
 $('#catNav').addEventListener('click', (e) => {
   const b = e.target.closest('[data-cat]');
@@ -290,7 +415,8 @@ $('#locate').addEventListener('click', () => locate(false));
     $('#list').innerHTML = '<li class="empty">데이터를 불러오지 못했어요. 잠시 후 다시 열어 주세요.</li>';
     return;
   }
-  setMode(store.get('mode') === 'good' ? 'good' : 'oil');
+  const savedMode = store.get('mode');
+  setMode(savedMode === 'good' || savedMode === 'tamna' ? savedMode : 'oil');
   if ('serviceWorker' in navigator) {
     // 새 버전이 배포되면 새 서비스워커가 자리를 잡는 순간 한 번 자동 새로고침
     const hadController = !!navigator.serviceWorker.controller;
