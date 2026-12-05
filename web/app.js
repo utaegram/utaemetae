@@ -177,12 +177,14 @@ async function loadTamna() {
   if (state.mode === 'tamna') $('#list').innerHTML = '<li class="empty">제주 가맹점 명세를 받아오는 중…</li>';
   try {
     const d = await fetch('tamna.json', { cache: 'no-cache' }).then((r) => r.json());
-    t.items = d.items.map(([name, addr, ci, cash, qr, child], i) => ({
-      id: 't' + i, name, addr, cat: d.cats[ci], group: tamnaGroup(d.cats[ci]), cash, qr, child,
+    t.items = d.items.map(([name, addr, ci, cash, qr, child, lat, lng], i) => ({
+      id: 't' + i, name, addr, cat: d.cats[ci], group: tamnaGroup(d.cats[ci]), cash, qr, child, lat, lng,
     }));
     t.updated = d.updated;
     $('#tamnaUpdated').textContent = d.updated;
-    document.body.classList.toggle('tamna-has-map', t.items.some((s) => s.lat && s.lng));
+    const hasMap = t.items.some((s) => s.lat && s.lng);
+    document.body.classList.toggle('tamna-has-map', hasMap);
+    if (hasMap && state.mode === 'tamna' && !t.centered) { t.centered = true; map.setView([33.38, 126.53], 10); }
     t.loaded = true;
   } catch {
     if (state.mode === 'tamna') $('#list').innerHTML = '<li class="empty">가맹점 명세를 불러오지 못했어요. 잠시 후 다시 열어 주세요.</li>';
@@ -219,6 +221,9 @@ function tamnaRows() {
 function renderTamna() {
   const t = state.tamna;
   layer.clearLayers();
+  if (t.loaded && document.body.classList.contains('tamna-has-map') && !t.centered) {
+    t.centered = true; map.setView([33.38, 126.53], 10);
+  }
   if (!t.loaded) {
     $('#count').textContent = '제주 탐나는전 가맹점';
     if (!t.loading) $('#list').innerHTML = '<li class="empty">명세를 받아오는 중…</li>';
