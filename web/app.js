@@ -5,6 +5,13 @@ const CAT_GROUP = { '한식': '한식', '중식': '중식', '일식': '일식', 
   '미용업': '이·미용', '이용업': '이·미용', '세탁업': '세탁', '숙박업': '숙박', '목욕업': '목욕', '기타비요식업': '기타' };
 const groupOf = (cat) => CAT_GROUP[cat] || (/비요식/.test(cat) ? '기타' : /요식|식/.test(cat) ? '분식·기타' : '기타');
 
+// 업종별 지도 아이콘(확대했을 때)
+const SHOP_ICON = { '한식': '🍚', '중식': '🥟', '일식': '🍣', '양식': '🍝', '분식·기타': '🍢', '카페·빵': '☕',
+  '이·미용': '💇', '세탁': '🧺', '숙박': '🛏️', '목욕': '♨️', '기타': '🏪' };
+const TAMNA_ICON = { '음식점·카페': '🍽️', '숙박': '🛏️', '주유·세차': '⛽', '마트·식자재': '🛒', '생활·잡화': '🛍️',
+  '문화·체육': '🎟️', '학원·교육': '📚', '기타': '🏪' };
+const ICON_ZOOM = 15; // 이 배율부터 점 대신 업종 아이콘
+
 // 탐나는전 업종 → 화면 분류
 const TAMNA_GROUP = {
   '음식점/식음료업': '음식점·카페',
@@ -32,8 +39,11 @@ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
 }).addTo(map);
 L.control.zoom({ position: 'bottomright' }).addTo(map);
 const layer = L.layerGroup().addTo(map);
-let lastFar = null;
-map.on('zoomend', () => { const far = map.getZoom() < 14; if (far !== lastFar) { lastFar = far; render(); } });
+let lastFar = null, lastIcon = null;
+map.on('zoomend', () => {
+  const far = map.getZoom() < 14, icon = map.getZoom() >= ICON_ZOOM;
+  if (far !== lastFar || icon !== lastIcon) { lastFar = far; lastIcon = icon; render(); }
+});
 let meMarker = null;
 
 function distKm(a, b) {
@@ -125,7 +135,9 @@ function renderGood() {
   for (const s of rows) {
     if (!s.lat) continue;
     const isSel = state.sel === s.id;
-    const html = `<span class="dot ${isSel ? 'sel' : ''}"></span>`;
+    const html = map.getZoom() >= ICON_ZOOM
+      ? `<span class="poi ${isSel ? 'sel' : ''}">${SHOP_ICON[s.group] || '🏪'}</span>`
+      : `<span class="dot shop ${isSel ? 'sel' : ''}"></span>`;
     L.marker([s.lat, s.lng], {
       icon: L.divIcon({ className: '', html, iconSize: null }),
       zIndexOffset: isSel ? 3000 : 0,
@@ -170,6 +182,7 @@ async function loadTamna() {
     }));
     t.updated = d.updated;
     $('#tamnaUpdated').textContent = d.updated;
+    document.body.classList.toggle('tamna-has-map', t.items.some((s) => s.lat && s.lng));
     t.loaded = true;
   } catch {
     if (state.mode === 'tamna') $('#list').innerHTML = '<li class="empty">가맹점 명세를 불러오지 못했어요. 잠시 후 다시 열어 주세요.</li>';
@@ -213,6 +226,21 @@ function renderTamna() {
   }
   const rows = tamnaRows();
   $('#count').textContent = `${t.group === '전체' ? '가맹점' : t.group} ${num(rows.length)}곳`;
+  if (document.body.classList.contains('tamna-has-map')) {
+    layer.clearLayers();
+    const zoomed = map.getZoom() >= ICON_ZOOM;
+    for (const s of rows.filter((x) => x.lat).slice(0, 800)) {
+      const isSel = state.sel === s.id;
+      const html = zoomed
+        ? `<span class="poi ${isSel ? 'sel' : ''}">${TAMNA_ICON[s.group] || '🏪'}</span>`
+        : `<span class="dot tamna ${isSel ? 'sel' : ''}"></span>`;
+      L.marker([s.lat, s.lng], {
+        icon: L.divIcon({ className: '', html, iconSize: null }),
+        zIndexOffset: isSel ? 3000 : 0,
+        title: s.name,
+      }).addTo(layer).on('click', () => select(s.id, true));
+    }
+  }
   const list = $('#list');
   if (!rows.length) { list.innerHTML = '<li class="empty">조건에 맞는 가맹점이 없어요</li>'; return; }
   const shown = rows.slice(0, TAMNA_LIMIT).map((s) => {
