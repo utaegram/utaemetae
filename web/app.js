@@ -303,12 +303,13 @@ function select(id, fromMap) {
   const s = current().find((x) => x.id === id);
   if (state.sel && s && s.lat) {
     map.panTo([s.lat, s.lng]);
+    const title = state.mode === 'oil' ? shortName(s.name) : s.name;
     const sub = state.mode === 'oil'
-      ? `${won(s.prices[state.fuel])}원 · ${s.brand}`
+      ? `${s[state.fuel] != null ? won(s[state.fuel]) + '원' : ''}${s.brand ? (s[state.fuel] != null ? ' · ' : '') + s.brand : ''}`
       : `${s.group || ''} · ${s.addr || ''}${scoreText(s)}`;
     L.popup({ offset: [0, -8], closeButton: false })
       .setLatLng([s.lat, s.lng])
-      .setContent(`<div class="pop"><b>${esc(s.name)}</b><div class="pop-meta">${esc(sub)}</div></div>`)
+      .setContent(`<div class="pop"><b>${esc(title)}</b><div class="pop-meta">${esc(sub)}</div></div>`)
       .openOn(map);
   } else {
     map.closePopup();
